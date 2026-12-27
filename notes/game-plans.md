@@ -41,6 +41,21 @@
 | 折りたたみの回数 | 模様の細かさ |
 | 動きと点滅の弱さ | 画面酔いやまぶしさへの配慮。強い点滅は最初から避ける |
 
+## 公開のしかた
+
+GitHub Pages の登録はリポジトリに1つだけです。中をフォルダで分け、3本を別々のURLで公開します。
+
+| ゲーム | フォルダ | 登録後のURL |
+|---|---|---|
+| 月夜の鍵 | `moon-key/` | `https://garashia.github.io/carol-test/moon-key/` |
+| 灯台めぐり | `lighthouse/` | `https://garashia.github.io/carol-test/lighthouse/` |
+| 万華鏡シューティング | `kaleido/` | `https://garashia.github.io/carol-test/kaleido/` |
+
+- 配信元は `main` ブランチのルートを想定しています。`main` に入ったものが公開されます。
+- 各フォルダに `index.html` を置いて入口にします。編集用と公開用でファイルを二重に持たないようにします。
+- 読み込みは相対パスだけにし、`/carol-test/` の下に置いた状態で動くことを確かめます。
+- `carol publish` は使いません。ゲーム1本ごとに新しい公開リポジトリを作る仕組みのためです。
+
 ## 共通の合格条件
 
 - ブラウザのコンソールエラーがない。
