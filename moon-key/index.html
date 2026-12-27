@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>月夜の鍵 · Carol</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#100e21;color:#ffe9cb;font:14px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;min-height:100dvh}
+  canvas{display:block;margin:0 auto;width:min(100vw, calc(177.77vh - 240px));width:min(100vw, calc(177.77dvh - 240px));image-rendering:pixelated;touch-action:none;outline:none}
+  footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:6px;font-size:12px}
+  button{background:#302749;color:inherit;font:inherit;border:0;border-radius:4px;padding:6px 10px;cursor:pointer}
+  .hint{max-width:640px;margin:4px auto;padding:0 12px;font-size:13px;line-height:1.7;text-align:center;color:#cdbfe6}.hint b{color:#ffe0a1}a{color:#a9d8ff}
+  @media (max-height:500px){.hint{display:none}canvas{width:min(100vw,calc(177.77dvh - 84px))}}
+  @media (pointer:coarse),(max-width:620px){footer span{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <canvas width="640" height="360" tabindex="0" aria-label="左右に移動してジャンプ。光る鍵を8個集めると、右端に月の門が現れる"></canvas>
+  <footer><span>← → / A D　移動　·　Space　ジャンプ　·　R　リスタート</span>
+    <button id="run">一時停止</button><button id="reset">最初から</button><button id="sound">消音</button>
+  </footer>
+  <p class="hint">鍵を8個集めると、右端に月の門が現れます。鍵には、道を<b>出す</b>ものと<b>消す</b>ものがあります。取る順番を間違えても、一度落ちれば足場は戻ります。</p>
+  <p class="hint"><a href="../">一覧へ</a></p>
+  <div role="alert"></div>
+</main>
+<script type="module">
+  const canvas=document.querySelector('canvas');
+  const run=document.querySelector('#run');
+  const sound=document.querySelector('#sound');
+  const error=err=>{document.querySelector('[role=alert]').textContent=String(err);};
+  try {
+    const {createGame}=await import('./game.js');
+    const res=await fetch('./scene.json');
+    if(!res.ok) throw new Error('scene.json HTTP '+res.status);
+    const scene=await res.json();
+    document.title=scene.name+' · Carol';
+    let muted=false, last;
+    const game=createGame(canvas,scene,{manual:window.__CAROL_DEV__?.manual,onError:error,onState:({status})=>{
+      if(last===status) return;
+      last=status;
+      run.textContent=status==='playing'?'一時停止':status==='won'?'もう一度':'プレイ';
+    }});
+    run.onclick=()=>{
+      if(game.getState().status==='playing') game.pause();
+      else game.play();
+      canvas.focus();
+    };
+    sound.onclick=()=>{
+      game.setMuted(muted=!muted);
+      sound.textContent=muted?'消音を解除':'消音';
+      canvas.focus();
+    };
+    document.querySelector('#reset').onclick=()=>{game.reset(); game.play(); canvas.focus();};
+    document.addEventListener('visibilitychange',()=>{if(document.hidden) game.pause();});
+    if(window.__CAROL_DEV__)window.__carolGame=game;
+    game.play();
+    canvas.focus();
+  } catch(err) {error(err);}
+</script>
+</body>
+</html>
