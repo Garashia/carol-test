@@ -32,10 +32,11 @@ function random(seed) {
 }
 
 function begin(self) {
-  g = {t: 0, score: 0, best: g?.best ?? 0, lives: LIVES, kills: 0, combo: 1, comboTime: 0, foes: [], shots: [], wait: 1.2, rest: 0,
+  g = {pending: 0, t: 0, score: 0, best: g?.best ?? 0, lives: LIVES, kills: 0, combo: 1, comboTime: 0, foes: [], shots: [], wait: 1.2, rest: 0,
     reload: 0, safe: 1.5, over: false, act: 0, stage: fixedAct ?? 0, travel: 0, turned: 0, turnGoal: 0, pulse: 0, hurt: 0,
     roll: 0, x: 0, y: 0, rng: random(20261227), notice: 2.6};
   self.input.reset();
+  self.input.yaw = self.input.pitch = 0;
   self.actor.position.set(0, 0, 0);
 }
 
@@ -83,11 +84,14 @@ function spawn(self) {
     phase: r() * 6.28, sway: kind === 1 ? .9 + r() * .7 : .15, fire: 1 + r(), gone: 0, flash: 0, age: 0});
 }
 
-// 線分 a-b と点 c の距離。速い弾が敵をすり抜けないために使う。
-function sweep(ax, ay, az, bx, by, bz, c) {
-  const dx = bx - ax, dy = by - ay, dz = bz - az, n = dx * dx + dy * dy + dz * dz;
-  const t = n ? clamp(((c.x - ax) * dx + (c.y - ay) * dy + (c.z - az) * dz) / n, 0, 1) : 0;
-  return Math.hypot(ax + dx * t - c.x, ay + dy * t - c.y, az + dz * t - c.z);
+// 両者の移動を相対運動に直し、同じ時刻での最短距離を求める。
+// 現在の位置から1コマ分さかのぼるので、速い弾もすり抜けない。
+function sweep(a, b) {
+  const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+  const dx = a.dx - b.dx, dy = a.dy - b.dy, dz = a.dz - b.dz;
+  const n = dx * dx + dy * dy + dz * dz;
+  const t = n ? clamp((x * dx + y * dy + z * dz) / n, 0, 1) : 0;
+  return Math.hypot(x - dx * t, y - dy * t, z - dz * t);
 }
 
 function damage() {
@@ -102,12 +106,28 @@ export function update(self) {
   input.yaw = input.pitch = 0;
   // 起動直後の1コマは dt が 0 になる。速さを求める割り算で NaN が出るので、何も進めない。
   if (!dt) return;
+  // 描画間隔にかかわらず、連射・出現・衝突を従来の60Hzで判定する。
+  // エンジンが先に動かした自機は、各判定時刻の位置に補間する。
+  const tick = 1 / 60, p = actor.position;
+  p.x = clamp(p.x, -mx, mx);
+  p.z = clamp(p.z, -my, my);
+  g.pending += dt;
+  while (g.pending >= tick - 1e-10) {
+    const fraction = Math.min(1, tick / g.pending);
+    advance(self, tick, mx, my, lerp(g.x, p.x, fraction), lerp(g.y, -p.z, fraction));
+    g.pending = Math.max(0, g.pending - tick);
+    if (g.over) p.set(g.x, 0, -g.y);
+  }
+  tune(self);
+  label(self);
+  feed(self);
+}
+
+function advance(self, dt, mx, my, x, y) {
+  const {input} = self, px = g.x, py = g.y;
   g.t += dt;
-  if (g.over) actor.position.set(g.x, 0, -g.y);
-  actor.position.x = clamp(actor.position.x, -mx, mx);
-  actor.position.z = clamp(actor.position.z, -my, my);
-  const px = g.x, py = g.y;
-  g.x = actor.position.x; g.y = -actor.position.z;
+  if (!g.over) { g.x = x; g.y = y; }
+  const ship = {x: g.x, y: g.y, z: PLANE, dx: g.x - px, dy: g.y - py, dz: 0};
   g.roll += (clamp((g.x - px) / dt * -.085, -.7, .7) - g.roll) * Math.min(1, dt * 9);
   g.safe = Math.max(0, g.safe - dt); g.hurt = Math.max(0, g.hurt - dt / 1.4);
   g.pulse = Math.max(0, g.pulse - dt / .9); g.notice = Math.max(0, g.notice - dt);
@@ -132,20 +152,24 @@ export function update(self) {
   for (const f of g.foes) {
     f.flash = Math.max(0, f.flash - dt * 6);
     if (f.gone) { f.gone += dt / .85; f.z += dt * 3; continue; }
+    const ox = f.x, oy = f.y, oz = f.z;
     f.age += dt;
-    const from = [f.x, f.y, f.z];
     f.z += f.v * dt;
     f.x = clamp(f.bx + Math.sin(f.age * 1.9 + f.phase) * f.sway, -mx, mx);
     f.y = clamp(f.by + Math.cos(f.age * 1.5 + f.phase) * f.sway * .7, -my, my);
+    // 出現直後の仮座標 (0, 0) から横切ったことにしない。
+    f.dx = f.age === dt ? 0 : f.x - ox;
+    f.dy = f.age === dt ? 0 : f.y - oy;
+    f.dz = f.z - oz;
     if (f.kind === 2 && !g.over && f.z < -18 && f.z > -50 && (f.fire -= dt) <= 0 && g.shots.filter(s => s.kind === 2).length < 8) {
       f.fire = 1.9;
       const d = Math.hypot(g.x - f.x, g.y - f.y, PLANE - f.z), v = 15;
       g.shots.push({kind: 2, x: f.x, y: f.y, z: f.z, vx: (g.x - f.x) / d * v, vy: (g.y - f.y) / d * v, vz: (PLANE - f.z) / d * v});
     }
-    if (sweep(...from, f.x, f.y, f.z, {x: g.x, y: g.y, z: PLANE}) < f.r * .72 + .22) { damage(); f.gone = .01; }
+    if (sweep(f, ship) < f.r * .72 + .22) { damage(); f.gone = .01; }
   }
   for (const s of g.shots) {
-    const from = [s.x, s.y, s.z];
+    const ox = s.x, oy = s.y, oz = s.z;
     if (s.kind === 1) {
       // 近くを通る敵へ、少しだけ曲がる。
       let near = null, best = 1.5;
@@ -153,9 +177,14 @@ export function update(self) {
       if (near) { s.x += clamp(near.x - s.x, -6 * dt, 6 * dt); s.y += clamp(near.y - s.y, -6 * dt, 6 * dt); }
     }
     s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-    if (s.kind === 2) { if (sweep(...from, s.x, s.y, s.z, {x: g.x, y: g.y, z: PLANE}) < .42) { damage(); s.dead = true; } continue; }
+    s.dx = s.x - ox; s.dy = s.y - oy; s.dz = s.z - oz;
+    if (s.kind === 2) {
+      if (sweep(s, ship) < .42) { damage(); s.dead = true; }
+      continue;
+    }
+    if (g.over) continue;
     for (const f of g.foes) {
-      if (f.gone || s.dead || sweep(...from, s.x, s.y, s.z, f) > f.r + .15) continue;
+      if (f.gone || s.dead || sweep(s, f) > f.r + .15) continue;
       s.dead = true; f.flash = 1;
       if (--f.hp > 0) { sound.tone(300, .06, 'triangle', 240); continue; }
       f.gone = .01; g.kills++;
@@ -172,9 +201,6 @@ export function update(self) {
   const goal = fixedAct ?? g.act;
   g.stage += clamp(goal - g.stage, -dt / 4, dt / 4);
   g.turned += (g.turnGoal - g.turned) * Math.min(1, dt * 2.2);
-  tune(self);
-  label(self);
-  feed(self);
 }
 
 // 実際に遊んでいて重いときは、画質を一段ずつ下げる。手で選んだあとは変えない。
@@ -205,11 +231,11 @@ function label(self) {
 function feed(self) {
   const u = view.uniforms, i = Math.min(acts.length - 2, Math.floor(g.stage)), t = g.stage - i, s = t * t * (3 - 2 * t);
   const a = acts[i], b = acts[i + 1], mix = (key, n) => lerp(a[key][n], b[key][n], s);
-  u.fold.value.set(mix('fold', 0) + g.turned + Math.sin(self.time * .11) * .05, mix('fold', 1) - g.turned * .7, mix('fold', 2), mix('fold', 3));
+  u.fold.value.set(mix('fold', 0) + g.turned + Math.sin(g.t * .11) * .05, mix('fold', 1) - g.turned * .7, mix('fold', 2), mix('fold', 3));
   u.offset.value.set(mix('offset', 0), mix('offset', 1), mix('offset', 2));
   u.drift.value.set(mix('drift', 0), mix('drift', 1), mix('drift', 2), mix('drift', 3));
   for (const [name, key] of [['ink', 'ink'], ['body', 'body'], ['glow', 'glow'], ['foeColor', 'foe']]) u[name].value.copy(colors[i][key]).lerp(colors[i + 1][key], s);
-  u.time.value = self.time; u.travel.value = g.travel; u.pulse.value = g.pulse; u.hurt.value = g.hurt; u.lens.value = lens(self);
+  u.time.value = g.t; u.travel.value = g.travel; u.pulse.value = g.pulse; u.hurt.value = g.hurt; u.lens.value = lens(self);
   u.steps.value = quality[level].steps; u.folds.value = quality[level].folds;
   u.craft.value.set(g.x, g.y, PLANE, g.roll);
   // 無敵の間は、点滅ではなく半透明で示す。

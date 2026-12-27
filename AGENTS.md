@@ -35,6 +35,7 @@ node tests/plain.cjs               # 全ページを普段どおりに開く。�
 node tests/moon-key-solve.mjs good # wrong にすると、間違った順番からの復帰も試す
 node tests/lighthouse.cjs pc       # phone でスマホの画面
 node tests/kaleido.cjs pc          # phone でスマホの画面
+node tests/regressions.cjs         # 外周、再開、連射、同時衝突
 ```
 
 `node tests/lighthouse-look.cjs` と `node tests/kaleido-look.cjs` は、見た目を1枚に並べて `shots/` に保存します。
@@ -70,7 +71,7 @@ cd /tmp/lighthouse && ./carol generator run lighthouse --replace   # Blender と
 |---|---|---|---|
 | 1 | Claude | 3本のゲームを動く状態にする。3Dのステージと万華鏡の色や形は仮のものにとどめる | **完了** |
 | 2 | Antigravity (Gemini) | 3D「灯台めぐり」のステージ構成と、「万華鏡シューティング」の色と形を、アートとして作る | **完了** |
-| 3 | ChatGPT (Codex) | 配置と見た目が決まった版のコードを読み、バグを直す | **次はここ** |
+| 3 | ChatGPT (Codex) | 配置と見た目が決まった版のコードを読み、バグを直す | **完了** |
 
 配置が変わると当たり判定や通り道も変わるため、バグ修正を最後にしています。
 
@@ -155,6 +156,13 @@ cd /tmp/lighthouse && ./carol generator run lighthouse --replace   # Blender と
   - 実機 GPU での fps 計測は未実施（テスト環境は GPU なし）。
   - `lighthouse/generators/*.py` の編集と Blender での GLB 再生成は未実施（Blender 未導入の環境のため、既存 GLB と `world.json` で構成）。
   - `kaleido` の `high` 画質撮影 (`--q high`) は未実施。
+
+#### ChatGPT (Codex) からの引き継ぎ
+
+- **変えたこと**　灯台めぐりの外周でのめり込みと再開処理、万華鏡の連射間隔・相対移動の当たり判定・移動方向・終了後の加点を修正。再現方法は [notes/bugs.md](notes/bugs.md)、回帰テストは `tests/regressions.cjs` に追加。
+- **動かして確認したこと**　全ページの通常起動、月夜の鍵の正順・落下復帰・クリア後の再開、灯台5基への到達、万華鏡の終盤到達、回帰テスト、両作品の撮影スクリプト。3Dの2本は Chromium のPC幅・スマホ幅で進行を確認。
+- **コードの確認のみ**　エンジン側の移動・衝突処理は読み取りのみ。月夜の鍵、ステージ配置、色と形は変更なし。
+- **未実施**　実機でのタッチ操作とGPU性能の計測。
 
 ## そのまま渡せる依頼文
 

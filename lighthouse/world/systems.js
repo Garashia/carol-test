@@ -16,9 +16,14 @@ const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStar
 let game;
 
 function begin(self) {
-  for (const b of game.beacons) b.fire = b.lit = 0;
-  Object.assign(game, {count: 0, elapsed: 0, dawn: 0, done: false});
+  game.beacons.forEach((b, i) => {
+    b.fire = b.lit = 0;
+    b.beam.rotation.y = i * 2.1;
+  });
+  Object.assign(game, {count: 0, elapsed: 0, sky: 0, dawn: 0, done: false});
   self.actor.position.set(...(self.pilot.position ?? [0, 0, 0]));
+  game.last.copy(self.actor.position);
+  self.actor.rotation.y = 0;
   self.input.reset();
   self.input.yaw = self.input.pitch = 0;
 }
@@ -82,7 +87,7 @@ export function setup(self) {
   arrow.position.y = 40;
   actor.add(arrow);
 
-  game = {beacons, stars, moon, sun, arrow, sky: 0};
+  game = {beacons, stars, moon, sun, arrow, last: new T.Vector3()};
   begin(self);
   fitMap(self);
   // ボタンにフォーカスが残ると、次のスペースキーがボタンを押してしまう。
@@ -105,8 +110,22 @@ export function update(self) {
   fitMap(self);
   const {actor, dt, time, input} = self, p = actor.position;
   const far = Math.hypot(p.x, p.z);
-  if (far > BOUND) { p.x *= BOUND / far; p.z *= BOUND / far; }
-  if (input.keys.has('KeyR') && !game.held) begin(self);
+  if (far > BOUND) {
+    p.x *= BOUND / far;
+    p.z *= BOUND / far;
+    // 円周へ戻すときに外周の岩の角を越えたら、直前の安全な位置で止める。
+    const [w, h, d] = self.pilot.size;
+    if (self.obstacles.some(({min, max}) =>
+      p.y < max.y && p.y + h > min.y &&
+      p.x + w / 2 > min.x + 1e-6 && p.x - w / 2 < max.x - 1e-6 &&
+      p.z + d / 2 > min.z + 1e-6 && p.z - d / 2 < max.z - 1e-6)) p.copy(game.last);
+  }
+  game.last.copy(p);
+  if (input.keys.has('KeyR') && !game.held) {
+    begin(self);
+    // reset が消したキーを、keyup まで押し続けているものとして扱う。
+    input.keys.add('KeyR');
+  }
   game.held = input.keys.has('KeyR');
   if (!game.done) game.elapsed += dt;
 
