@@ -16,8 +16,8 @@ ChatGPT (Codex) と Antigravity は、どちらもリポジトリ直下の `AGEN
 | フォルダ | ゲーム | 仮のままの部分 |
 |---|---|---|
 | `moon-key/` | 2D「月夜の鍵」 | なし |
-| `lighthouse/` | 3D「灯台めぐり」 | ステージの配置 |
-| `kaleido/` | 「万華鏡シューティング」 | 色と形 |
+| `lighthouse/` | 3D「灯台めぐり」 | なし |
+| `kaleido/` | 「万華鏡シューティング」 | なし |
 
 各フォルダがそのまま公開されます。ビルドは不要で、ファイルを直せば反映されます。エンジンのコードをコピーして使っているため、エンジンを更新しても自動では変わりません。どこを触るかは各フォルダの `README.md` にあります。
 
@@ -69,8 +69,8 @@ cd /tmp/lighthouse && ./carol generator run lighthouse --replace   # Blender と
 | 順番 | 担当 | 役割 | 状態 |
 |---|---|---|---|
 | 1 | Claude | 3本のゲームを動く状態にする。3Dのステージと万華鏡の色や形は仮のものにとどめる | **完了** |
-| 2 | Antigravity (Gemini) | 3D「灯台めぐり」のステージ構成と、「万華鏡シューティング」の色と形を、アートとして作る | **次はここ** |
-| 3 | ChatGPT (Codex) | 配置と見た目が決まった版のコードを読み、バグを直す | 2の完了待ち |
+| 2 | Antigravity (Gemini) | 3D「灯台めぐり」のステージ構成と、「万華鏡シューティング」の色と形を、アートとして作る | **完了** |
+| 3 | ChatGPT (Codex) | 配置と見た目が決まった版のコードを読み、バグを直す | **次はここ** |
 
 配置が変わると当たり判定や通り道も変わるため、バグ修正を最後にしています。
 
@@ -138,6 +138,23 @@ cd /tmp/lighthouse && ./carol generator run lighthouse --replace   # Blender と
 ### 交代するとき
 
 上の表の状態を更新し、変えたこと、確認したこと、残っていることを短く書いてください。
+
+#### Antigravity (Gemini) からの引き継ぎ (2026-12-27)
+
+- **変えたこと:**
+  - `lighthouse/world.json`: 206要素・`solid` 73件。丸い地面 (`cylinder` 420×420)、左右非対称の灯台5基（主役 `beacon3` は北西・倍率1.85、最小 `beacon4` は東・倍率0.72、南の `beacon5`・西の石門と防風壁を補強）、飛び石・列柱回廊・朽ちた杭列・立石円弧・遠景の低い尾根群を配置。斜めの長物は `solid` を外した。
+  - `lighthouse/world/look.js`: 澄んだ深い夜の青 (`sky: #06112b`, `fog: #0e1f44`, `density: 0.0112`, `perLamp: 0.0025`) と月光の向き合わせ、灯台の光と光柱、5基全点灯時の桃金の夜明けを調整。
+  - `kaleido/world/look.js`: 3場面の色相整理（大伽藍: 青×琥珀、格子: 墨紫×桜桃×翡翠、花弁: 深緑×金×菫）、各段のずれを入れた折りたたみ、息継ぎ (`breath`)、`solidBox → frame → smin` 花弁への変化、`kick: 0.075`、半径1の球に収まる `foeShape` を実装。
+  - `notes/stage-map.md`、`notes/kaleido-look.md` を作成。ゲーム進行のコード (`systems.js` 等) と GLB / generator は未変更。
+- **動かして確認したこと:**
+  - `node tests/lighthouse-look.cjs` (5か所×8方向×3高さ、`--phone`、`--lit 0`、`--lit 5`) と `node tests/kaleido-look.cjs` (`--q mid`、`--q low`、`--phone --q low`) で画像を目視確認。
+  - `node tests/plain.cjs`、`node tests/lighthouse.cjs pc` / `phone`、`node tests/kaleido.cjs pc` / `phone` がすべて PASS。
+- **未実施 / 残っていること:**
+  - 3本のバグ調査と修正（ChatGPT / Codex 担当）。
+  - `node tests/moon-key-solve.mjs` は今回未変更のため未実行。
+  - 実機 GPU での fps 計測は未実施（テスト環境は GPU なし）。
+  - `lighthouse/generators/*.py` の編集と Blender での GLB 再生成は未実施（Blender 未導入の環境のため、既存 GLB と `world.json` で構成）。
+  - `kaleido` の `high` 画質撮影 (`--q high`) は未実施。
 
 ## そのまま渡せる依頼文
 

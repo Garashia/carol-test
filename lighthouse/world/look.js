@@ -2,17 +2,17 @@
 // ゲームの進行は systems.js にあり、このファイルを変えても遊び方は変わらない。
 export const look = {
   // 夜と夜明け。灯台がともるたびに少しずつ、全部ともると一気に dawn へ移る。
-  night: {sky: '#0a1430', fog: '#101d3e', density: 0.017, moon: 0.75, ambient: 0.5, sun: 0, stars: 1},
-  dawn: {sky: '#f0a884', fog: '#d99a8c', density: 0.011, moon: 0.2, ambient: 1.0, sun: 2.4, stars: 0},
-  perLamp: 0.006,      // 1基ごとに夜明けへ近づく割合
+  night: {sky: '#06112b', fog: '#0e1f44', density: 0.0112, moon: 1.05, ambient: 0.48, sun: 0, stars: 1},
+  dawn: {sky: '#e8a684', fog: '#c89292', density: 0.0076, moon: 0.18, ambient: 1.05, sun: 2.5, stars: 0},
+  perLamp: 0.0025,     // 1基ごとに夜明けへ近づく割合（夜の青を濁らせない控えめな変化）
   dawnSeconds: 9,
   // 灯台の明かり。暖かい色は灯台だけに使う。
-  lamp: {color: '#ffb056', intensity: 90, range: 34, glow: 1.0},
-  ember: 0.10,         // まだともっていない灯台の、目印の弱い光
-  beam: {color: '#ffc884', length: 34, spread: 2.3, opacity: 0.15, turn: 0.28},
+  lamp: {color: '#ffab4c', intensity: 120, range: 44, glow: 1.15},
+  ember: 0.13,         // まだともっていない灯台の、目印の弱い光
+  beam: {color: '#ffc67d', length: 44, spread: 2.9, opacity: 0.14, turn: 0.22},
   // 持ち歩くランタン
-  lantern: {color: '#a9d4ff', intensity: 5, range: 13},
-  stars: {count: 700, radius: 420, size: 1.7, color: '#cfe0ff'},
-  moonDisc: {position: [-150, 120, -330], radius: 17, color: '#e9efff'},
-  sunrise: [160, 46, -210]
+  lantern: {color: '#9fd0ff', intensity: 5.5, range: 14},
+  stars: {count: 950, radius: 420, size: 1.5, color: '#d4e4ff'},
+  moonDisc: {position: [-210, 96, -290], radius: 19, color: '#edf2ff'},
+  sunrise: [175, 42, -200]
 };
