@@ -36,9 +36,10 @@ async function open(game, {profile = 'pc', manual = true, query = '', scale = 1}
   });
   await page.route('**/favicon.ico', route => route.fulfill({status: 204}));
   if (manual !== null) await page.addInitScript(manual => { window.__CAROL_DEV__ = {manual}; }, manual);
-  await page.goto(`http://127.0.0.1:${server.address().port}/carol-test/${game}/${query}`);
-  await page.waitForFunction(manual => document.querySelector('#status')?.hidden || document.querySelector('#status')?.textContent.includes('Carol 3D •'), manual, {timeout: 40000});
-  const failure = await page.evaluate(() => { const s = document.querySelector('#status'); return s.hidden ? '' : s.textContent; });
+  await page.goto(`http://127.0.0.1:${server.address().port}/carol-test/${game ? game + '/' : ''}${query}`);
+  // 3Dのページは読み込みが終わると #status を隠す。2Dとトップページにはない。
+  await page.waitForFunction(() => { const s = document.querySelector('#status'); return !s || s.hidden || s.textContent.includes('Carol 3D •'); }, null, {timeout: 40000});
+  const failure = await page.evaluate(() => { const s = document.querySelector('#status'); return !s || s.hidden ? '' : s.textContent; });
   if (failure) errors.push(failure);
   const close = async () => { await browser.close(); server.close(); };
   return {page, errors, close,

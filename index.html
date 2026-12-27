@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>carol-test</title>
+<meta name="description" content="Carol Engine で作った3本の小さなゲーム">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#080c1a;color:#dfe8fb;font:16px/1.75 system-ui,sans-serif}
+  main{max-width:1080px;margin:auto;padding:clamp(28px,6vw,72px) 20px 40px}
+  h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:.02em;line-height:1.3}
+  header p{margin:10px 0 36px;color:#9fb0d3;max-width:44em}
+  .games{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .games a{display:block;color:inherit;text-decoration:none;border-radius:10px;overflow:hidden;background:#111932;outline-offset:4px}
+  .games img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;transition:transform .5s}
+  .games a:hover img{transform:scale(1.035)}
+  .games div{padding:16px 18px 20px}
+  h2{margin:0 0 4px;font-size:20px}
+  .games p{margin:0;color:#aebddd;font-size:14.5px}
+  footer{margin-top:44px;color:#8fa0c4;font-size:14px}
+  footer a{color:#a9d4ff}
+  @media (prefers-reduced-motion:reduce){.games img{transition:none}}
+</style>
+<main>
+  <header>
+    <h1>carol-test</h1>
+    <p>Carol Engine で作った、3本の小さなゲームです。パソコンでもスマホでも遊べます。</p>
+  </header>
+  <section class="games">
+    <a href="moon-key/"><img src="images/moon-key.jpg" alt="月夜の森を跳ぶ白いキツネ" width="960" height="600"><div><h2>月夜の鍵</h2><p>鍵を取るたびに足場が現れ、消える。2Dのアクションパズル。</p></div></a>
+    <a href="lighthouse/"><img src="images/lighthouse.jpg" alt="夜の平原で光を放つ灯台" width="960" height="600"><div><h2>灯台めぐり</h2><p>夜の平原を歩いて、灯台に火をともす。全部ともすと夜が明ける。</p></div></a>
+    <a href="kaleido/"><img src="images/kaleido.jpg" alt="折りたたまれた幾何学の空間を飛ぶ自機" width="960" height="600"><div><h2>万華鏡シューティング</h2><p>撃つたびに空間の折り目が組み変わる、レイマーチングのシューティング。</p></div></a>
+  </section>
+  <footer><a href="https://github.com/garashia/carol-engine">Carol Engine</a> ・ <a href="https://github.com/garashia/carol-test">ソースとメモ</a></footer>
+</main>
+</html>
