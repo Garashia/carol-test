@@ -75,5 +75,5 @@
 | Rust | 本体はあり。`wasm32-unknown-unknown` は未導入 |
 | Lua 拡張用の `fengari-web@0.1.4` | npm にあることだけ確認。未導入 |
 | `three@0.160.0` | npm にあることだけ確認。未導入 |
-| `cdn.jsdelivr.net` | ネットワーク設定で拒否される |
+| `cdn.jsdelivr.net` | 最初は拒否されたが、許可を追加して Three.js 0.160.0 を取得できた |
 | Blender | なし。`.blend` の取り込みと生成機能は試せない |
