@@ -7,16 +7,51 @@ ChatGPT (Codex) と Antigravity は、どちらもリポジトリ直下の `AGEN
 - 目的は、Carol Engine で作ったゲームと、試した結果を残すことです。エンジン本体は別リポジトリの `carol-engine` にあります。
 - 説明文は日本語で書きます。
 - エンジン本体は使うだけで、変更しません。不具合を見つけたら、再現手順を `notes/` に書きます。
-- 予定している3本の設計は [notes/game-plans.md](notes/game-plans.md) にあります。
+- 3本の設計と狙いは [notes/game-plans.md](notes/game-plans.md) にあります。
 
 ## 今の状態
 
-メモだけがあります。内容はエンジンのコミット `67b2394` を**読んで**書いたもので、ビルドもゲームの実行もまだです。実際に動かして確かめたら、該当箇所を直してください。
+3本とも最後まで遊べて、公開済みです。エンジンのコミット `67b2394` を使っています。
+
+| フォルダ | ゲーム | 仮のままの部分 |
+|---|---|---|
+| `moon-key/` | 2D「月夜の鍵」 | なし |
+| `lighthouse/` | 3D「灯台めぐり」 | ステージの配置 |
+| `kaleido/` | 「万華鏡シューティング」 | 色と形 |
+
+各フォルダがそのまま公開されます。ビルドは不要で、ファイルを直せば反映されます。エンジンのコードをコピーして使っているため、エンジンを更新しても自動では変わりません。どこを触るかは各フォルダの `README.md` にあります。
+
+## 動かし方
+
+```sh
+python3 -m http.server 8000        # http://localhost:8000/ で開く
+```
+
+テストには Node.js 22 以降を使います。
+
+```sh
+npm install --no-save --no-package-lock playwright three@0.160.0 && npx playwright install chromium
+node tests/plain.cjs               # 全ページを普段どおりに開く。最初に実行する
+node tests/moon-key-solve.mjs good # wrong にすると、間違った順番からの復帰も試す
+node tests/lighthouse.cjs pc       # phone でスマホの画面
+node tests/kaleido.cjs pc          # phone でスマホの画面
+```
+
+`node tests/lighthouse-look.cjs` と `node tests/kaleido-look.cjs` は、見た目を1枚に並べて `shots/` に保存します。
+
+エンジンの `carol` コマンドを使うときは、`tools/stage.sh` で一時的なプロジェクトを組み立てます。
+
+```sh
+CAROL_ENGINE=../carol-engine tools/stage.sh lighthouse /tmp/lighthouse
+cd /tmp/lighthouse && ./carol generator run lighthouse --replace   # Blender と python3-numpy が必要
+```
+
+できた `web/assets/models/*.glb` を、このリポジトリの `lighthouse/assets/models/` へ戻してください。
 
 ## エンジンを触る前に
 
 1. エンジン側の `AGENTS.md` を読みます。
-2. [notes/engine-notes.md](notes/engine-notes.md) の「ハマりそうなところ」を読みます。
+2. [notes/engine-notes.md](notes/engine-notes.md) の「見つけた不具合と注意点」を読みます。
 3. 3Dの見た目や動きは、まず `web/world/systems.js` の `setup` / `update` / `pose` で実現できないか考えます。`world.js` の書き換えは最後の手段です。
 
 ## 報告のしかた
@@ -33,8 +68,8 @@ ChatGPT (Codex) と Antigravity は、どちらもリポジトリ直下の `AGEN
 
 | 順番 | 担当 | 役割 | 状態 |
 |---|---|---|---|
-| 1 | Claude | 3本のゲームを動く状態にする。3Dのステージと万華鏡の色や形は仮のものにとどめる | これから |
-| 2 | Antigravity (Gemini) | 3D「灯台めぐり」のステージ構成と、「万華鏡シューティング」の色と形を、アートとして作る | 1の完了待ち |
+| 1 | Claude | 3本のゲームを動く状態にする。3Dのステージと万華鏡の色や形は仮のものにとどめる | **完了** |
+| 2 | Antigravity (Gemini) | 3D「灯台めぐり」のステージ構成と、「万華鏡シューティング」の色と形を、アートとして作る | **次はここ** |
 | 3 | ChatGPT (Codex) | 配置と見た目が決まった版のコードを読み、バグを直す | 2の完了待ち |
 
 配置が変わると当たり判定や通り道も変わるため、バグ修正を最後にしています。
@@ -55,15 +90,19 @@ ChatGPT (Codex) と Antigravity は、どちらもリポジトリ直下の `AGEN
 
 #### 確かめ方
 
-中央と外周の数か所から、8方向を、目の高さ、低い位置、見下ろしの3種類で撮ります。どれかが退屈なら、物を足す前に、動かすか減らすことを試してください。スマホの縦画面でも確かめます。
+`node tests/lighthouse-look.cjs` で、中央と外周の5か所から、8方向を、目の高さ、低い位置、見下ろしの3種類で撮れます。`--at 12,-8` で場所を、`--lit 3` でともす数を、`--phone` で縦画面を選べます。今の仮の状態は [images/lighthouse-now.jpg](images/lighthouse-now.jpg) です。南と西が寂しいので、ここが一番の直しどころです。
+
+どれかが退屈なら、物を足す前に、動かすか減らすことを試してください。スマホの縦画面でも確かめます。
 
 #### 守ること
 
-- 変えてよいのは、`world.json` の配置、材質、照明、カメラと、Blender の生成スクリプトです。ゲームの進行のコードは変えません。
-- 灯台のIDと数は変えません。すべての灯台に歩いて近づけるようにします。
+- 変えてよいのは、`lighthouse/` の `world.json`、`world/look.js`、`generators/` と、そこから作る `assets/models/` です。ゲームの進行 (`world/systems.js`) は変えません。
+- 灯台のIDと数は変えません。すべての灯台に歩いて近づけるようにします。`node tests/lighthouse.cjs pc` で確かめられます。
+- 歩けるのは、中心から半径62までです。
 - 自機は水平面しか動けません。段差や坂は見た目だけになります。
 - `solid` の当たり判定は、回転させても軸に平行な箱です。斜めに置いた長い物は、見た目より広い範囲で止まります。
-- 標準の霧では、80ほど離れるとほとんど見えません。遠景はその手前に置きます。
+- 今の霧では、100ほど離れるとほとんど見えません。遠景はその手前に置くか、`look.js` の `density` を変えます。
+- 部品名 `Lamp` は、ゲームが灯台の光る部分を探すのに使います。名前を変えないでください。
 
 終わったら `notes/stage-map.md` に、上から見た簡単な配置図、構図の狙い、一番気に入ったカメラ位置を残してください。
 
@@ -82,13 +121,13 @@ ChatGPT (Codex) と Antigravity は、どちらもリポジトリ直下の `AGEN
 
 #### 守ること
 
-- 変えてよいのは、色と形をまとめたファイルだけです。敵の動き、当たり判定、スコアのコードは変えません。
+- 変えてよいのは `kaleido/world/look.js` だけです。敵の動き、当たり判定、スコアのコードは変えません。
 - **遊べることが最優先です。** 自機、敵、弾が背景に埋もれないようにします。色だけでなく、明るさや縁取りでも見分けられるようにします。
 - 当たり判定は JavaScript 側の球です。敵の見た目は、その球から大きくはみ出さないようにします。
 - 画面全体の強い点滅は避けます。1秒に3回を超える明滅と、鮮やかな赤の点滅は使いません。
 - 折りたたみの回数やレイのステップ数を増やすと、急に重くなります。画質設定を一番低くした状態でも絵になるようにします。
 
-開始直後、中盤、終盤、ゲームオーバーの画面を、PC幅とスマホ幅で撮って確かめます。終わったら `notes/kaleido-look.md` に、場面ごとの色と形の狙いを残してください。
+`node tests/kaleido-look.cjs` で、序盤、中盤、終盤、移り変わり、ゲームオーバーを1枚に並べて撮れます。`--phone` でスマホ幅、`--q low` で最低画質です。ブラウザでは `?act=1` を付けると、その場面で固定して遊べます。今の仮の状態は [images/kaleido-now.jpg](images/kaleido-now.jpg) です。直したら `node tests/kaleido.cjs pc` と `node tests/plain.cjs` を実行します。終わったら `notes/kaleido-look.md` に、場面ごとの色と形の狙いを残してください。
 
 ### ChatGPT (Codex) へ
 
@@ -100,4 +139,18 @@ ChatGPT (Codex) と Antigravity は、どちらもリポジトリ直下の `AGEN
 
 上の表の状態を更新し、変えたこと、確認したこと、残っていることを短く書いてください。
 
-<!-- Claudeの作業完了時に、そのまま渡せる依頼文を担当ごとに追記する -->
+## そのまま渡せる依頼文
+
+### Antigravity (Gemini) に渡す文
+
+> carol-test リポジトリの `AGENTS.md` を最初に読み、「Antigravity (Gemini) へ」の2つの節を担当してください。
+> 先に「灯台めぐり」のステージを、左右非対称で、どこから写しても絵になる配置に作り直してください。次に「万華鏡シューティング」の色と形を作り込んでください。
+> 変えてよいファイルは `AGENTS.md` に書いてあります。ゲームの進行のコードは変えないでください。
+> 撮影用のテストで見た目を確かめ、3Dの2本のテストと `tests/plain.cjs` が通ってから、`main` に直接 push してください。最後に作業表の状態を更新してください。
+
+### ChatGPT (Codex) に渡す文 (Gemini の完了後)
+
+> carol-test リポジトリの `AGENTS.md` を最初に読み、「ChatGPT (Codex) へ」の節を担当してください。
+> 3本のゲームのコードを読み、当たり判定、たどり着けない場所、やり直したときの初期化漏れ、`dt` に依存する動きを調べて、見つけたバグを直してください。
+> 構図、色、形は作品の一部なので変えないでください。左右非対称は意図したものです。
+> 直したバグごとに、再現方法を `notes/bugs.md` に短く残してください。全部のテストが通ってから、`main` に直接 push し、作業表の状態を更新してください。
