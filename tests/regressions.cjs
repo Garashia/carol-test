@@ -55,7 +55,37 @@ async function check(name, exports, test) {
     assert.ok((await inspect('player')).position[0] < 56, '岩から離れられない');
   });
 
-  await check('kaleido', 'g, sweep', async ({page}) => {
+  await check('kaleido', 'g, sweep, view', async ({page}) => {
+    // 画面の更新間隔が判定の60Hzとずれても、描かれる物は毎コマ同じ速さで動く。
+    const uneven = await page.evaluate(async () => {
+      const m = await import('./world/systems.js'), d = window.carolDev, bad = [];
+      for (const [hz, jitter] of [[60, .1], [60, 1], [90, .1], [120, .1], [144, .1], [40, .1]]) {
+        d.input({type: 'click', id: 'again'});
+        d.step(1);
+        const base = {kind: 0, hp: 1, r: .8, vx: 0, vy: 0, phase: 0, sway: 0, gone: 0, flash: 0, age: 1};
+        m.g.foes.push({...base, bx: 2, by: 2, x: 2, y: 2, z: -50, v: 11});
+        m.g.shots.push({...base, kind: 1, x: -2, y: -2, z: -5, vz: -62});
+        d.input({type: 'key', code: 'KeyD', down: true});
+        const u = m.view.uniforms, speed = {自機: 6.4, 背景: 5.4, 時間: 1, 敵: 11, 弾: -62};
+        const read = () => ({自機: u.craft.value.x, 背景: u.travel.value, 時間: u.time.value, 敵: u.foes.value[0].z, 弾: u.shots.value[0].z});
+        let before, last = 0, shake = 1;
+        for (let i = 1; i <= Math.ceil(hz * .4); i++) {
+          const now = i / hz + (shake = -shake) * (i % 3) * jitter / 2000, dt = now - last;
+          last = now;
+          d.step(1, dt);
+          const after = read();
+          if (i > 5) for (const k in speed) {
+            const ratio = (after[k] - before[k]) / dt / speed[k];
+            if (Math.abs(ratio - 1) > .02) { bad.push(`${hz}Hz 揺れ${jitter}ms ${k} ${ratio.toFixed(2)}倍`); delete speed[k]; }
+          }
+          before = after;
+        }
+        d.input({type: 'reset'});
+      }
+      return bad;
+    });
+    assert.deepEqual(uneven, [], '描かれる動きが均等でない');
+
     const result = await page.evaluate(async () => {
       const m = await import('./world/systems.js'), d = window.carolDev;
       const restart = () => d.input({type: 'click', id: 'again'});

@@ -7,8 +7,8 @@
 | 名前 | 種類 | 状態 |
 |---|---|---|
 | [月夜の鍵](https://garashia.github.io/carol-test/moon-key/) | 2Dのアクションパズル | 遊べます |
-| [灯台めぐり](https://garashia.github.io/carol-test/lighthouse/) | 3Dの夜歩き | 遊べます。配置は仮 |
-| [万華鏡シューティング](https://garashia.github.io/carol-test/kaleido/) | レイマーチングのシューティング | 遊べます。色と形は仮 |
+| [灯台めぐり](https://garashia.github.io/carol-test/lighthouse/) | 3Dの夜歩き | 遊べます |
+| [万華鏡シューティング](https://garashia.github.io/carol-test/kaleido/) | レイマーチングのシューティング | 遊べます |
 
 ![万華鏡シューティングの各場面](images/kaleido-now.jpg)
 

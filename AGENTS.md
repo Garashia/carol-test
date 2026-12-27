@@ -13,11 +13,11 @@ ChatGPT (Codex) と Antigravity は、どちらもリポジトリ直下の `AGEN
 
 3本とも最後まで遊べて、公開済みです。エンジンのコミット `67b2394` を使っています。
 
-| フォルダ | ゲーム | 仮のままの部分 |
-|---|---|---|
-| `moon-key/` | 2D「月夜の鍵」 | なし |
-| `lighthouse/` | 3D「灯台めぐり」 | なし |
-| `kaleido/` | 「万華鏡シューティング」 | なし |
+| フォルダ | ゲーム |
+|---|---|
+| `moon-key/` | 2D「月夜の鍵」 |
+| `lighthouse/` | 3D「灯台めぐり」 |
+| `kaleido/` | 「万華鏡シューティング」 |
 
 各フォルダがそのまま公開されます。ビルドは不要で、ファイルを直せば反映されます。エンジンのコードをコピーして使っているため、エンジンを更新しても自動では変わりません。どこを触るかは各フォルダの `README.md` にあります。
 
@@ -35,7 +35,7 @@ node tests/plain.cjs               # 全ページを普段どおりに開く。�
 node tests/moon-key-solve.mjs good # wrong にすると、間違った順番からの復帰も試す
 node tests/lighthouse.cjs pc       # phone でスマホの画面
 node tests/kaleido.cjs pc          # phone でスマホの画面
-node tests/regressions.cjs         # 外周、再開、連射、同時衝突
+node tests/regressions.cjs         # 外周、再開、連射、同時衝突、動きの滑らかさ
 ```
 
 `node tests/lighthouse-look.cjs` と `node tests/kaleido-look.cjs` は、見た目を1枚に並べて `shots/` に保存します。
@@ -72,6 +72,7 @@ cd /tmp/lighthouse && ./carol generator run lighthouse --replace   # Blender と
 | 1 | Claude | 3本のゲームを動く状態にする。3Dのステージと万華鏡の色や形は仮のものにとどめる | **完了** |
 | 2 | Antigravity (Gemini) | 3D「灯台めぐり」のステージ構成と、「万華鏡シューティング」の色と形を、アートとして作る | **完了** |
 | 3 | ChatGPT (Codex) | 配置と見た目が決まった版のコードを読み、バグを直す | **完了** |
+| 4 | Claude | 全体を確かめ、残った不具合と古い説明を直す | **完了** |
 
 配置が変わると当たり判定や通り道も変わるため、バグ修正を最後にしています。
 
@@ -91,7 +92,7 @@ cd /tmp/lighthouse && ./carol generator run lighthouse --replace   # Blender と
 
 #### 確かめ方
 
-`node tests/lighthouse-look.cjs` で、中央と外周の5か所から、8方向を、目の高さ、低い位置、見下ろしの3種類で撮れます。`--at 12,-8` で場所を、`--lit 3` でともす数を、`--phone` で縦画面を選べます。今の仮の状態は [images/lighthouse-now.jpg](images/lighthouse-now.jpg) です。南と西が寂しいので、ここが一番の直しどころです。
+`node tests/lighthouse-look.cjs` で、中央と外周の5か所から、8方向を、目の高さ、低い位置、見下ろしの3種類で撮れます。`--at 12,-8` で場所を、`--lit 3` でともす数を、`--phone` で縦画面を選べます。今の状態は [images/lighthouse-now.jpg](images/lighthouse-now.jpg) です。
 
 どれかが退屈なら、物を足す前に、動かすか減らすことを試してください。スマホの縦画面でも確かめます。
 
@@ -128,13 +129,20 @@ cd /tmp/lighthouse && ./carol generator run lighthouse --replace   # Blender と
 - 画面全体の強い点滅は避けます。1秒に3回を超える明滅と、鮮やかな赤の点滅は使いません。
 - 折りたたみの回数やレイのステップ数を増やすと、急に重くなります。画質設定を一番低くした状態でも絵になるようにします。
 
-`node tests/kaleido-look.cjs` で、序盤、中盤、終盤、移り変わり、ゲームオーバーを1枚に並べて撮れます。`--phone` でスマホ幅、`--q low` で最低画質です。ブラウザでは `?act=1` を付けると、その場面で固定して遊べます。今の仮の状態は [images/kaleido-now.jpg](images/kaleido-now.jpg) です。直したら `node tests/kaleido.cjs pc` と `node tests/plain.cjs` を実行します。終わったら `notes/kaleido-look.md` に、場面ごとの色と形の狙いを残してください。
+`node tests/kaleido-look.cjs` で、序盤、中盤、終盤、移り変わり、ゲームオーバーを1枚に並べて撮れます。`--phone` でスマホ幅、`--q low` で最低画質です。ブラウザでは `?act=1` を付けると、その場面で固定して遊べます。今の状態は [images/kaleido-now.jpg](images/kaleido-now.jpg) です。直したら `node tests/kaleido.cjs pc` と `node tests/plain.cjs` を実行します。終わったら `notes/kaleido-look.md` に、場面ごとの色と形の狙いを残してください。
 
 ### ChatGPT (Codex) へ
 
 - 見てほしい点: 当たり判定、灯台へたどり着けない場所や抜けられない隙間、再スタート時の初期化漏れ、`dt` に依存しない動きになっているか。
 - Antigravity が決めた構図、色、形は作品の一部です。左右非対称、広い余白、ずれた対称を「直さない」でください。通れない場所は、できるだけ小さく動かして直します。
 - 見た目や難易度は、バグでない限り変えないでください。気になった点は `notes/` にメモで残してください。
+
+#### Claude からの引き継ぎ (2026-12-28)
+
+- **変えたこと:** 万華鏡の描画に補間を入れ、画面の更新間隔が60Hzとずれるときのカクつきを直しました。判定は60Hzのままです。トップページと `images/` の画像、「仮」と書いた古い説明も更新しました。
+- **動かして確認したこと:** 自動テストすべて。撮影スクリプトの `--q high`。描画の重さは、最初の仮の版より万華鏡が2〜3割、灯台めぐりが2割弱増えています (GPUなしの環境での比較)。
+- **気になった点 (未修正):** 灯台めぐりの地面の色斑 (`patch`) のふちに、黒い点線が見えます。万華鏡の中盤は、高画質だと線が密集して見えます。
+- **未実施:** 実機でのなめらかさの計測。
 
 ### 交代するとき
 

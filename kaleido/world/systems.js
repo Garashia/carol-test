@@ -125,6 +125,9 @@ export function update(self) {
 
 function advance(self, dt, mx, my, x, y) {
   const {input} = self, px = g.x, py = g.y;
+  // 描くときに補間するため、進める前の状態を控える。
+  g.last = {t: g.t, travel: g.travel, roll: g.roll, turned: g.turned, stage: g.stage, pulse: g.pulse, hurt: g.hurt};
+  for (const o of [...g.foes, ...g.shots]) o.last = {x: o.x, y: o.y, z: o.z};
   g.t += dt;
   if (!g.over) { g.x = x; g.y = y; }
   const ship = {x: g.x, y: g.y, z: PLANE, dx: g.x - px, dy: g.y - py, dz: 0};
@@ -178,6 +181,7 @@ function advance(self, dt, mx, my, x, y) {
     }
     s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
     s.dx = s.x - ox; s.dy = s.y - oy; s.dz = s.z - oz;
+    s.last ??= {x: ox, y: oy, z: oz};     // 撃った直後の弾は、銃口から描き始める
     if (s.kind === 2) {
       if (sweep(s, ship) < .42) { damage(); s.dead = true; }
       continue;
@@ -228,24 +232,29 @@ function label(self) {
 }
 
 // ゲームの状態をシェーダーへ渡す。
+// 判定は60Hzでも画面の更新は90Hzや120Hzのことがあり、60Hzの画面でも間隔は少し揺れる。
+// 最新の状態をそのまま描くと止まるコマが出るので、1つ前の状態との間を、余った時間の分だけ補間する。
 function feed(self) {
-  const u = view.uniforms, i = Math.min(acts.length - 2, Math.floor(g.stage)), t = g.stage - i, s = t * t * (3 - 2 * t);
+  const ahead = clamp(g.pending * 60, 0, 1), between = (o, key) => o.last ? lerp(o.last[key], o[key], ahead) : o[key];
+  const now = between(g, 't'), turned = between(g, 'turned'), stage = between(g, 'stage');
+  const u = view.uniforms, i = Math.min(acts.length - 2, Math.floor(stage)), t = stage - i, s = t * t * (3 - 2 * t);
   const a = acts[i], b = acts[i + 1], mix = (key, n) => lerp(a[key][n], b[key][n], s);
-  u.fold.value.set(mix('fold', 0) + g.turned + Math.sin(g.t * .11) * .05, mix('fold', 1) - g.turned * .7, mix('fold', 2), mix('fold', 3));
+  u.fold.value.set(mix('fold', 0) + turned + Math.sin(now * .11) * .05, mix('fold', 1) - turned * .7, mix('fold', 2), mix('fold', 3));
   u.offset.value.set(mix('offset', 0), mix('offset', 1), mix('offset', 2));
   u.drift.value.set(mix('drift', 0), mix('drift', 1), mix('drift', 2), mix('drift', 3));
   for (const [name, key] of [['ink', 'ink'], ['body', 'body'], ['glow', 'glow'], ['foeColor', 'foe']]) u[name].value.copy(colors[i][key]).lerp(colors[i + 1][key], s);
-  u.time.value = g.t; u.travel.value = g.travel; u.pulse.value = g.pulse; u.hurt.value = g.hurt; u.lens.value = lens(self);
+  u.time.value = now; u.travel.value = between(g, 'travel'); u.pulse.value = between(g, 'pulse'); u.hurt.value = between(g, 'hurt'); u.lens.value = lens(self);
   u.steps.value = quality[level].steps; u.folds.value = quality[level].folds;
-  u.craft.value.set(g.x, g.y, PLANE, g.roll);
+  // 自機はエンジンが毎コマ動かした位置に描く。補間しないので、操作の遅れが出ない。
+  u.craft.value.set(self.actor.position.x, -self.actor.position.z, PLANE, between(g, 'roll'));
   // 無敵の間は、点滅ではなく半透明で示す。
   u.craftOn.value = g.over ? 0 : g.safe > 0 && g.t > 1.5 ? .5 : 1;
   for (let k = 0; k < FOES; k++) {
     const f = g.foes[k];
-    if (f) { u.foes.value[k].set(f.x, f.y, f.z, f.r); u.marks.value[k].set(f.kind, f.phase, Math.min(1, f.gone), f.flash); }
+    if (f) { u.foes.value[k].set(between(f, 'x'), between(f, 'y'), between(f, 'z'), f.r); u.marks.value[k].set(f.kind, f.phase, Math.min(1, f.gone), f.flash); }
     else u.foes.value[k].w = 0;
   }
-  for (let k = 0; k < SHOTS; k++) { const b = g.shots[k]; if (b) u.shots.value[k].set(b.x, b.y, b.z, b.kind); else u.shots.value[k].w = 0; }
+  for (let k = 0; k < SHOTS; k++) { const b = g.shots[k]; if (b) u.shots.value[k].set(between(b, 'x'), between(b, 'y'), between(b, 'z'), b.kind); else u.shots.value[k].w = 0; }
 }
 
 export function pose(self) {

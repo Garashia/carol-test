@@ -3,7 +3,7 @@
 夜の平原を歩き、消えた灯台に明かりをともします。全部ともすと夜が明けます。[遊ぶ](https://garashia.github.io/carol-test/lighthouse/)
 
 - 移動は WASD か矢印、視点はドラッグ、Shift で走ります。スマホでは左半分で移動、右半分で視点です。R でやり直します。
-- 今の配置は仮です。このあと Antigravity (Gemini) がステージとして作り直します。
+- ステージは Antigravity (Gemini) が作りました。配置図と構図の狙いは [notes/stage-map.md](../notes/stage-map.md) にあります。
 
 | 触る場所 | 内容 |
 |---|---|
